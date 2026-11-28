@@ -238,3 +238,13 @@ Clustering sorts the data inside each partition, so filters on other columns get
 3. Add week4/README.md with three short sections: What I built, What broke, What I learned. Include a small table of your before/after numbers.  
 4. Tick "Week 4 — Raw data in a warehouse" in your plan's progress checklist.  
 
+## Day 29: Transform with dbt  
+A dbt model is just a `SELECT` statement saved as a `.sql` file. dbt turns it into a view or table in your warehouse. *Sources* (declared in a `.yml` file) name the raw tables. You read them with `{{ source('raw', 'trips') }}` and you read other models with `{{ ref('stg_trips') }}`. Those two functions tell dbt how the models depend on each other, so it builds them in the right order and can draw the lineage graph.  
+
+### Tasks  
+1. pip install dbt-core plus the adapter for your Week 4 warehouse (dbt-duckdb, dbt-bigquery or dbt-snowflake), then run dbt init.  
+2. Set up profiles.yml and check the connection with dbt debug.  
+3. Declare your Week 4 raw tables in models/staging/sources.yml.  
+4. Write stg_<table>.sql: select from source(), rename columns to snake_case and cast the types.  
+5. Write a second model that uses ref('stg_<table>') to do one simple aggregate.  
+
