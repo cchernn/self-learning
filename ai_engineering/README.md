@@ -1213,3 +1213,57 @@ Must swap model vendors often?          → model-agnostic framework
 2. That's overkill. A graph adds boilerplate for a single linear tool call. Use the Agent SDK with one tool, a hand-rolled loop, or even a plain workflow (Day 1): call the API, then format the answer.  
 3. You can unit-test them with no model calls and no cost, reuse them across agents, MCP servers and plain scripts, and keep framework churn (APIs change often) confined to one thin adapter.  
 
+## Day 29: Deploying agents (scheduled agents, queues, secrets, auth rules)  
+
+Real agents run unattended: on a schedule, triggered by events, or pulling from a queue.  
+
+### Concept  
+```
+ scheduler (cron / Task Scheduler / systemd timer)
+      │  every N minutes: "python agent_worker.py run"
+      ▼
+ ┌──────────── worker ────────────┐
+ │ preflight: secrets OK?          │
+ │ claim job from queue (atomic)   │◄── producers add jobs
+ │ run agent with hard limits      │    (you, a webhook, a scan)
+ │ record result / retry / fail    │
+ └──────────────┬──────────────────┘
+                ▼
+      store (SQLite/DB) + logs + alert
+```
+The six things every deployed agent needs:  
+1. A trigger. Cron for "every weekday 8:31am", a queue for "whenever work arrives". Using both is common: cron wakes the worker and the worker drains the queue.  
+2. Idempotent, claimable jobs. Two overlapping runs must never process the same job. Claim jobs with an atomic UPDATE … WHERE status='pending'. Reset jobs left stuck in "running" by a crash.  
+3. Hard limits. max_turns, max_budget_usd, a wall-clock timeout (asyncio.wait_for), and a cheap model tier. Nobody is watching to press Ctrl-C.  
+4. Bounded retries. Retry the failures that might clear (timeouts, rate limits) up to N times. After that, mark the job failed and alert. Never retry forever.  
+5. Secrets out of code. Keep them in env vars, or in a .env file excluded by .gitignore, or in a secret manager. For headless runs on your subscription, run claude setup-token once and store the result as CLAUDE_CODE_OAUTH_TOKEN. Keep ANTHROPIC_API_KEY unset, because if it is set it overrides your subscription.  
+6. Least privilege. Give the agent only the tools that job needs (tools=[] here). Never use bypassPermissions with Bash on a box that holds your broker keys.  
+
+⚠️ Auth rules: personal vs. product  
+1. Fine: personal scripts and scheduled jobs on your own machine or VPS, using your own Pro/Max login. The worker below is that.  
+2. Not allowed: a product or service you distribute to other people that runs on your claude.ai login or rate limits, such as a signals bot your friends use or a SaaS. Anthropic doesn't permit offering claude.ai login or usage limits to others. Production deployments for other users need API-key auth (Claude Developer Platform) or a cloud provider (Bedrock / Vertex AI / Foundry), each billed per token.  
+
+### Run it  
+- Run claude setup-token once and copy the token. Then export CLAUDE_CODE_OAUTH_TOKEN=... (on Windows: setx, or put it in a .env that you keep out of git).  
+- Queue two jobs with add "...", then run python agent_worker.py run, then status.  
+- Schedule it.  
+```
+Linux/macOS cron (weekdays at 8:31am MYT; set the machine's timezone or use CRON_TZ):
+31 8 * * 1-5 cd ~/agents && CLAUDE_CODE_OAUTH_TOKEN=... /usr/bin/python3 agent_worker.py run >> worker.log 2>&1
+```
+
+### What to look for  
+- Each job prints done and a small cost.  
+- Running run again does nothing, because no jobs are pending (idempotent).  
+- Set JOB_TIMEOUT_S = 1 and run a job. You should see pending (attempt 1), then pending (attempt 2), then failed (attempt 3) on later runs. That is bounded retries working.  
+
+### Quiz  
+1. Cron fires every 5 minutes, but some jobs take 7 minutes. What goes wrong without the atomic claim, and what in the script prevents it?  
+2. Your morning-scan agent works for you, and three friends want the signals too. Can you run it for them on your Max login? What changes?  
+3. Why use both max_turns/max_budget_usd and asyncio.wait_for? What does each catch that the others don't?  
+
+### Answers  
+1. Two runs overlap, both read the same pending row and process it twice. That doubles usage and can produce duplicate actions, which is dangerous if a job places orders. The script claims with UPDATE … WHERE id=? AND status='pending' and checks rowcount == 1, so only one run wins. The stale-job reset handles runs that crashed partway through.  
+2. No. Serving other people from your claude.ai login or rate limits isn't allowed, and that applies even to a small group. Switch to API-key auth (Claude Developer Platform) or Bedrock / Vertex AI / Foundry and pay per token. If auth already lives in env/config, the agent code barely changes.  
+3. max_turns stops tool-call loops. max_budget_usd stops expensive runs, for example a few huge turns. Neither one stops a hang, such as a stuck tool, a network stall or a CLI that never returns. The wall-clock timeout catches that. Each limit covers a different failure mode.  
+
