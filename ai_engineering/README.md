@@ -1267,3 +1267,64 @@ Linux/macOS cron (weekdays at 8:31am MYT; set the machine's timezone or use CRON
 2. No. Serving other people from your claude.ai login or rate limits isn't allowed, and that applies even to a small group. Switch to API-key auth (Claude Developer Platform) or Bedrock / Vertex AI / Foundry and pay per token. If auth already lives in env/config, the agent code barely changes.  
 3. max_turns stops tool-call loops. max_budget_usd stops expensive runs, for example a few huge turns. Neither one stops a hang, such as a stuck tool, a network stall or a CLI that never returns. The wall-clock timeout catches that. Each limit covers a different failure mode.  
 
+## Day 30: Capstone: design review checklist and final project brief  
+
+Most agent failures are design mistakes, not model mistakes. Too many tools, no budget cap, trusting tool output, no evals. A checklist you run before building catches these cheaply. Today you also turn the checklist into an agent that reviews your designs for you.  
+
+### Checklist  
+1. Scope  
+- Could a fixed workflow do this? Use an agent only where the path really can't be known in advance.  
+- Is "done" defined as an outcome you can check?  
+
+2. Tools  
+- A few tools with clear names, strict schemas (enums, required fields) and descriptions that say when to use them  
+- Small outputs, is_error messages that tell the model what to do next, idempotent writes  
+
+3. Context & memory  
+- What goes into the window, and what gets truncated, summarised or compacted?  
+- Long-term memory kept explicitly in files or a DB, with resume points saved  
+
+4. Multi-agent  
+- Each extra agent justified by parallel work or context isolation (not because it looks neat)  
+- Subagents return compressed results; partial failures handled  
+
+5. Safety  
+- Least privilege: allowed_tools, permission mode, can_use_tool / PreToolUse guards  
+- All tool results and fetched web content treated as untrusted (prompt injection)  
+- A human approves anything irreversible (orders, emails, deletes)  
+
+6. Operations  
+- max_turns, cost caps, loop detection  
+- Hooks trace every tool call; usage and cost logged from ResultMessage  
+- An eval suite runs before every prompt or model change  
+- Auth fits the deployment: subscription for personal scripts, API key for products other people use  
+
+```
+idea → [scope] → [tools] → [context] → [multi?] → [safety] → [ops] → build
+           ↑_________________ fail anywhere? redesign ___________|
+```
+
+### What to look for  
+- [hook] lines: one Read, then six get_checklist calls, often issued in parallel  
+- A PASS/WARN/FAIL table with quotes from your doc. Anything your doc doesn't mention should come back as FAIL.  
+- stop=success. If you see error_max_turns, the cap is too tight.  
+
+### Final project brief: "Market Desk"  
+
+Build a personal multi-agent research assistant for your trading.  
+- Lead (sonnet): turns a question like "Is NVDA extended vs its 50-day?" into subtasks  
+- Data worker (haiku): your Day 14 market-data MCP server, read-only  
+- News worker (haiku): web search and fetch; everything it returns is treated as untrusted  
+- Critic: checks every number in the final answer against the tool outputs (Day 20)  
+- Rules: no order tools at all in v1; max_turns and a daily cost log; hooks writing JSONL traces; 10 eval questions with known answers that run before every change; runs on a schedule on your own subscription for personal use only  
+- Done when: it passes 8/10 evals, the critic catches at least one planted error, and your day30.py reviewer gives the design no FAILs  
+
+### Quiz  
+1. A reviewer marks "Could a fixed workflow do this?" as FAIL for a daily "fetch prices → compute RSI → email me" job. What should you change?  
+2. Why does the checklist live in a Python dict behind a tool instead of being pasted into the system prompt?  
+3. Your friend wants to use your Market Desk too. Which checklist item changes, and how?  
+
+### Answers  
+1. Make it a plain scheduled script, or a workflow with at most one LLM step (for example writing the email summary). The steps are fixed and known in advance, so an agent adds cost, latency and things that can go wrong without adding anything useful.  
+2. Code can be versioned, tested (call .handler directly), reused across projects and updated without touching the prompt. Fetching one section at a time also keeps the context small and gives you a trace showing that each section was actually checked.  
+3. Ops/auth. Your claude.ai subscription can't power something other people use. Switch to API-key auth (or a cloud provider), and add per-user limits, secrets handling and stronger isolation between users.  
