@@ -248,3 +248,13 @@ A dbt model is just a `SELECT` statement saved as a `.sql` file. dbt turns it in
 4. Write stg_<table>.sql: select from source(), rename columns to snake_case and cast the types.  
 5. Write a second model that uses ref('stg_<table>') to do one simple aggregate.  
 
+## Day 30: Transform with dbt  
+Staging models sit 1:1 on top of your sources. They only rename, cast types and do light cleaning, and they're usually views named `stg_<source>__<table>`. Intermediate models(`int_`) join and reshape staging models into building blocks. Marts are the finished fact and dimension tables (`fct_`, `dim_`) that analysts query. Each layer only `ref()` the layer below it, so if a source changes you fix it in one place.  
+
+### Tasks  
+1. Create models/staging/, models/intermediate/ and models/marts/ folders.  
+2. Write 2 staging models on your raw tables that rename columns to snake_case, cast dates and timestamps, and drop junk columns.  
+3. Write 1 int_ model that joins them.  
+4. Write 1 mart (fct_ or dim_) on top of the int_ model.  
+5. In dbt_project.yml, materialise staging as views and marts as tables.  
+
