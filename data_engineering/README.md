@@ -258,3 +258,14 @@ Staging models sit 1:1 on top of your sources. They only rename, cast types and 
 4. Write 1 mart (fct_ or dim_) on top of the int_ model.  
 5. In dbt_project.yml, materialise staging as views and marts as tables.  
 
+## Day 31: Transform with dbt  
+dbt data test is a SQL query that returns the rows breaking a rule.  
+**Generic** tests are reusable checks you declare in YAML on a column: `unique`, `not_null`, `accepted_values` and `relationships`, the last of which checks foreign keys between a fact and a dimension.  
+**Singular** tests are one-off `.sql` files in `tests/` for business rules, such as "fare is never negative".  
+
+### Tasks  
+1. In your staging model's .yml, add unique + not_null to its primary key and accepted_values to one categorical column.  
+2. On your fact model, add a relationships test pointing each foreign key at its dimension.  
+3. Write one singular test in tests/ for a business rule in your data.  
+4. Run dbt test. Then deliberately break one rule (for example, remove a value from accepted_values) and watch it fail. Run dbt test --store-failures and query the table it creates to see the bad rows.  
+
