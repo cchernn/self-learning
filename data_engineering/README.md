@@ -269,3 +269,12 @@ dbt data test is a SQL query that returns the rows breaking a rule.
 3. Write one singular test in tests/ for a business rule in your data.  
 4. Run dbt test. Then deliberately break one rule (for example, remove a value from accepted_values) and watch it fail. Run dbt test --store-failures and query the table it creates to see the bad rows.  
 
+## Day 32: Transform with dbt  
+With `materialized='incremental'`, the first run builds the full table. Later runs insert or merge only the rows your filter picks out. Inside `{% if is_incremental() %}` you add a `WHERE` clause comparing source timestamp to `(select max(...) from {{ this }})`. Setting a `unique_key` turns appends into upserts, so rerunning doesn't create duplicates. `dbt run --full-refresh` rebuilds the table from scratch when logic changes  
+
+### Tasks  
+1. Convert your biggest fact model to incremental, with a unique_key and an is_incremental() filter on a loaded-at/event timestamp.  
+2. Run dbt run -s <model> and record the row count.  
+3. Insert ~10 new rows (and update 1 existing row) in the raw table, then run again.  
+4. ✅ Finish line: the row count goes up by exactly 10, the updated row shows its new value, there are no duplicates (count(*) = count(distinct key)), and dbt test passes.  
+
