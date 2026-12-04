@@ -278,3 +278,40 @@ With `materialized='incremental'`, the first run builds the full table. Later ru
 3. Insert ~10 new rows (and update 1 existing row) in the raw table, then run again.  
 4. ✅ Finish line: the row count goes up by exactly 10, the updated row shows its new value, there are no duplicates (count(*) = count(distinct key)), and dbt test passes.  
 
+## Day 33: Transform with dbt  
+
+Every dbt error comes from one of a few stages:
+- **connection** (profiles.yml)  
+- **parsing** (YAML or Jinja)  
+- **dependency/compile** (a bad `ref()` or `source()`)  
+- **runtime SQL** (warehouse rejects the compiled query)  
+Debug with `dbt debug`, the compiled SQL in `target/compiled/` and `logs/dbt.log` 
+
+### Tasks  
+1. Misspell the ref() name in one model  
+2. Break the indentation in a schema.yml  
+3. Use a column in a model that doesn't exist  
+4. Add a unique test to a column that has duplicates, then look at the failing rows with dbt test --store-failures  
+5. Change your profile's database name and run dbt debug  
+
+## Day 34: Transform with dbt  
+Three layers to a dbt project  
+1. **Staging** - one model per source table: rename, cast and clean columns  
+2. **Intermediate** - reusable joins and logic  
+3. **Marts** - fact and dimension tables  
+
+### Tasks  
+1. Declare your raw tables in models/staging/_sources.yml.  
+2. Write at least 2 stg_ models, 1 int_ model, and a mart with 1 fact_ and 1 dim_ model (5+ models in total).  
+3. Add tests in YAML: unique and not_null on every primary key, plus one relationships test from the fact table to a dimension.  
+4. Run dbt build.  
+
+## Day 35: Transform with dbt  
+Write a `description:` for each model and column in YAML files. `dbt docs generate` then turns those descriptions, tests and the `ref()/source()` graph into a catalog site, and `dbt docs serve` opens it with a lineage graph running from sources through staging to marts.  
+
+### Tasks  
+1. Fill any gaps so you have at least 5 models across staging → marts, with unique/not_null tests on every primary key and at least one relationships test from a fact to a dimension.  
+2. Add descriptions to every mart model and its key columns.  
+3. Run dbt build until it passes, then run dbt docs generate && dbt docs serve. Screenshot the lineage graph.  
+4. Add a README.md with three short sections: what you built, what broke, what you learned. Include the screenshot, push to GitHub, and tick "Week 5 — dbt project with tests" in your plan.  
+
