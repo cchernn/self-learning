@@ -323,3 +323,12 @@ DAG (Directed acyclic graph) is a Python file that lists tasks and the order the
 2. Add dags/hello_pipeline.py with three tasks, extract → load → transform. Each one is a BashOperator or @task that just echoes its name and the run's logical date ({{ ds }}). Set schedule="@daily" and catchup=False.  
 3. ✅ You're done when the DAG shows in the UI, you trigger it by hand, all three boxes turn green, and you can find {{ ds }} printed in a task log.  
 
+## Day 27: Orchestration (Airflow)  
+Each scheduled DAG run covers a **data interval**. A `@daily` run for 5 Dec starts only after that day ends, just after midnight on 6 Dec. Its logical date (`{{ ds }}`) is 2026-12-05, the start of the interval, not the time it actually ran. `start_date` and `catchup` decide whether Airflow also creates runs for past intervals it missed. Build your tasks around the interval instead of "now", and every run stays reproducible.  
+
+### Tasks  
+1. Take yesterday's DAG and set schedule="@daily", start_date = 7 days ago, catchup=True. Set catchup yourself, because the default changed in Airflow 3.  
+2. Add a task that logs {{ ds }}, {{ data_interval_start }} and {{ data_interval_end }}.  
+3. Change your ingest step to take ds as a parameter and write raw/<ds>.parquet instead of a file named after today.  
+✅ Done when: the grid view shows 7 green runs, and you have 7 Parquet files, each named after the date of its run.  
+
