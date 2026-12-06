@@ -315,3 +315,11 @@ Write a `description:` for each model and column in YAML files. `dbt docs genera
 3. Run dbt build until it passes, then run dbt docs generate && dbt docs serve. Screenshot the lineage graph.  
 4. Add a README.md with three short sections: what you built, what broke, what you learned. Include the screenshot, push to GitHub, and tick "Week 5 — dbt project with tests" in your plan.  
 
+## Day 36: Orchestration (Airflow)  
+DAG (Directed acyclic graph) is a Python file that lists tasks and the order they run in, using `>>` for "then". Scheduler reads your `dags/` folder, starts a *DAG run* for each schedule interval, and works run each *task instance*.  
+
+### Tasks  
+1. Follow the official "Running Airflow in Docker" quick start (docker-compose.yaml + docker compose up) and open the UI at localhost:8080.  
+2. Add dags/hello_pipeline.py with three tasks, extract → load → transform. Each one is a BashOperator or @task that just echoes its name and the run's logical date ({{ ds }}). Set schedule="@daily" and catchup=False.  
+3. ✅ You're done when the DAG shows in the UI, you trigger it by hand, all three boxes turn green, and you can find {{ ds }} printed in a task log.  
+
