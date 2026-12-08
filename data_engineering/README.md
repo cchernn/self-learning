@@ -346,3 +346,18 @@ airflow backfill create --dag-id YOUR_DAG \
 ```  
 4. Run it again with --reprocess-behavior completed and compare the runs in the UI.  
 
+## Day 39: Orchestration  
+A task is *idempotent* if running it once or five times for the same date leaves the same result. Plain `INSERT`s break this, because every retry adds duplicates. The usual fix is delete that date's rows and insert them again in one transaction, using the run's date (`{{ ds }}`) and never `today()`. Then a backfill, which runs the DAG for past dates, is safe to repeat.  
+
+### Tasks  
+1. Pass {{ ds }} into your ingest and load tasks so each run handles one date. If your API has no history, use a small CSV with a date column.  
+2. In the load, run DELETE … WHERE <date column> = <run date>, then INSERT, in one transaction.  
+3. Set the DAG's start_date to 1 Dec 2026 or earlier and unpause it. Then backfill (Airflow 3 syntax):  
+```
+airflow backfill create --dag-id YOUR_DAG \
+  --from-date 2026-12-05 \
+  --to-date 2026-12-07 \
+  --reprocess-behavior completed
+```
+4. Save the row count per date. Once the backfill finishes, run the same command again and compare.  
+
