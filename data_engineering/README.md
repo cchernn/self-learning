@@ -361,3 +361,11 @@ airflow backfill create --dag-id YOUR_DAG \
 ```
 4. Save the row count per date. Once the backfill finishes, run the same command again and compare.  
 
+## Day 40: Orchestration  
+
+### Tasks  
+1. Make your load task use {{ ds }} and replace that day's rows (DELETE WHERE date = ds, then INSERT).  
+2. Set retries=2 and retry_delay=1 min. Add a line that raises an exception on the first try, watch it retry in the UI, read the task log, then remove the line.  
+3. Backfill 3 past dates with airflow dags backfill -s <d1> -e <d3> <dag_id>.  
+4. Clear those 3 runs and run them again.  
+
