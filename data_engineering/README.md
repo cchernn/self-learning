@@ -369,3 +369,10 @@ airflow backfill create --dag-id YOUR_DAG \
 3. Backfill 3 past dates with airflow dags backfill -s <d1> -e <d3> <dag_id>.  
 4. Clear those 3 runs and run them again.  
 
+## Day 41: Orchestration  
+1. Create `dags/daily_pipeline.py` with `schedule="@daily"`, `catchup=False`, and `default_args={"retries": 2, "retry_delay": timedelta(minutes=1)}`.  
+2. Add three tasks: ingest runs your ingest.py --date {{ ds }}, load deletes then inserts that date's rows in your warehouse, and dbt_build runs dbt build through a BashOperator. Chain them with ingest >> load >> dbt_build.  
+3. Force a failure: make load raise an error when an env var such as FAIL_LOAD=1 is set. Trigger the DAG and watch it retry and then fail.  
+4. Unset the variable, clear the failed task, and confirm the run goes green.  
+5. Trigger the same date a second time and check that the row counts don't change.  
+
