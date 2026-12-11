@@ -370,9 +370,19 @@ airflow backfill create --dag-id YOUR_DAG \
 4. Clear those 3 runs and run them again.  
 
 ## Day 41: Orchestration  
+
+### Tasks  
 1. Create `dags/daily_pipeline.py` with `schedule="@daily"`, `catchup=False`, and `default_args={"retries": 2, "retry_delay": timedelta(minutes=1)}`.  
 2. Add three tasks: ingest runs your ingest.py --date {{ ds }}, load deletes then inserts that date's rows in your warehouse, and dbt_build runs dbt build through a BashOperator. Chain them with ingest >> load >> dbt_build.  
 3. Force a failure: make load raise an error when an env var such as FAIL_LOAD=1 is set. Trigger the DAG and watch it retry and then fail.  
 4. Unset the variable, clear the failed task, and confirm the run goes green.  
 5. Trigger the same date a second time and check that the row counts don't change.  
+
+## Day 42: Orchestration  
+
+### Tasks  
+1. Force a failure: make the ingest task raise an exception. Check that it retries, then shows red. Remove the exception, clear the task in the UI and confirm the run goes green.  
+2. Rerun one past date with airflow dags backfill (or clear that day's run). Then run SELECT date, COUNT(*) … GROUP BY date and confirm that date's row count didn't change.  
+3. Commit the DAG and add a README section on what you built, what broke and what you learned.  
+4. Tick "Week 6 — Scheduled Airflow DAG" in the doc's progress checklist.  
 
