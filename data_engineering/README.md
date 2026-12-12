@@ -386,3 +386,16 @@ airflow backfill create --dag-id YOUR_DAG \
 3. Commit the DAG and add a README section on what you built, what broke and what you learned.  
 4. Tick "Week 6 — Scheduled Airflow DAG" in the doc's progress checklist.  
 
+## Day 43: Batch at scale with Spark  
+Spark splits a dataset into **partitions** and hands them to **executors**, which work in parallel. A **driver** program plans the work and coordinates it. A PySpark DataFrame looks like a pandas one, but it's really a plan for distributed work: nothing runs until an action such as `count()`or `show()`. Each action becomes a job, which Spark breaks into **stages** and **tasks**, on task per partition.  
+
+### Tasks  
+1. In a new venv, run pip install pyspark. You also need Java 17 or newer, so check with java -version.  
+2. Download 1–3 months of NYC TLC yellow taxi Parquet files.  
+3. Write spark_intro.py that:  
+  - starts a SparkSession with local[*]  
+  - reads the Parquet files  
+  - prints printSchema(), the row count and df.rdd.getNumPartitions()  
+  - shows the top 10 PULocationIDs by trip count, with average fare_amount  
+4. While the script runs, open the Spark UI at http://localhost:4040. To keep it open long enough, add input() at the end of the script.  
+
