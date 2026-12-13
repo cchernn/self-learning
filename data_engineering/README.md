@@ -399,3 +399,13 @@ Spark splits a dataset into **partitions** and hands them to **executors**, whic
   - shows the top 10 PULocationIDs by trip count, with average fare_amount  
 4. While the script runs, open the Spark UI at http://localhost:4040. To keep it open long enough, add input() at the end of the script.  
 
+## Day 44: Batch at scale with Spark  
+Methods like `filter`, `select`, `withColumn`, `groupBy` and `join` are *transformations*. They return straight away and only add steps to a logical plan. Methods like `count`, `show`, `collect`, and `write` are *actions*. An action makes the Catalyst optimizer turn the plan into a physical plan and run it as jobs and stages. Because Spark sees the whole plan before running anything, it can push filters down into the Parquet scan, drop columns you never use, and combine steps.  
+
+### Tasks  
+In a PySpark notebook, load a month or two of NYC TLC yellow-taxi Parquet:  
+1. Chain 4–5 transformations: filter on trip_distance > 0, add a tip_pct column, select a few columns, then groupBy("PULocationID") and average tip_pct. Time each cell. They should all return instantly.  
+2. Run .explain(True) and look for PushedFilters and the reduced ReadSchema in the Parquet scan.  
+3. Call .count(), then .show(). Open the Spark UI at localhost:4040 and note how many jobs and stages each action started.  
+4. Add .cache(), run two actions again and compare the times.  
+
