@@ -421,3 +421,15 @@ DataFrame is split into partitions, each one processed by one task on one core.
 3. Write the output three ways: as loaded, then with coalesce(4), then with repartition("pickup_date"). Count the files each one creates.  
 4. Write a 5-line note in your repo: partition counts, timings, file counts and which setup you'd pick.  
 
+## Day 46: Batch at scale with Spark  
+When joining 2 large DataFrames, Spark uses a *sort-merge join*: shuffles both sides across the network so rows with matching keys end up on the same executor, then sorts and merges them.  
+If one side is small, a *broadcast hash join* sends a full copy of it to every executor, so big table never moves.  
+Spark broadcasts automatically below `spark.sql.autoBroadcastJoinThreshold`, and Adaptive Query Execution (AQE) can switch strategies at runtime. Skewed keys, where one key holds most of the rows, are the other common cause of slow joins.  
+
+### Tasks  
+1. Load your big trips dataset and the small taxi zone lookup CSV (or any small dimension table).  
+2. Turn off the automatic help: spark.sql.adaptive.enabled=false and spark.sql.autoBroadcastJoinThreshold=-1.  
+3. Join trips to zones on the pickup location ID, run .explain() and then .count(), and time it. Look for SortMergeJoin and two Exchange steps.  
+4. Rerun the join with broadcast(zones) from pyspark.sql.functions. Confirm the plan shows BroadcastHashJoin, then time it again.  
+5. Compare the shuffle read/write numbers for both runs in the Spark UI (localhost:4040).  
+
