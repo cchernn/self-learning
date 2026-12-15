@@ -409,3 +409,15 @@ In a PySpark notebook, load a month or two of NYC TLC yellow-taxi Parquet:
 3. Call .count(), then .show(). Open the Spark UI at localhost:4040 and note how many jobs and stages each action started.  
 4. Add .cache(), run two actions again and compare the times.  
 
+## Day 45: Batch at scale with Spark  
+DataFrame is split into partitions, each one processed by one task on one core.  
+`repartition(n)` or `repartition(col)` does a full shuffle to rebalance the data.  
+`coalesce(n)` only merges existing partitions, with no shuffle, so it's cheap but can leave them uneven.  
+`partitionBy("col")` on write sets the folder layout on disk, not in-memory split  
+
+### Tasks  
+1. Load it and print df.rdd.getNumPartitions(). Note spark.sql.files.maxPartitionBytes.  
+2. Run the same groupBy(...).count() three times: as loaded, after repartition(8) and after repartition(200). Time each run and look at the task counts in the Spark UI (localhost:4040).  
+3. Write the output three ways: as loaded, then with coalesce(4), then with repartition("pickup_date"). Count the files each one creates.  
+4. Write a 5-line note in your repo: partition counts, timings, file counts and which setup you'd pick.  
+
