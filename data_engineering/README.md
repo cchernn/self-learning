@@ -433,3 +433,21 @@ Spark broadcasts automatically below `spark.sql.autoBroadcastJoinThreshold`, and
 4. Rerun the join with broadcast(zones) from pyspark.sql.functions. Confirm the plan shows BroadcastHashJoin, then time it again.  
 5. Compare the shuffle read/write numbers for both runs in the Spark UI (localhost:4040).  
 
+## Day 47: Batch at scale with Spark  
+Shuffle happens when Spark has to move rows between partitions, for example in a `join`, `groupBy` or `distinct`. In the Spark UI it shows up as an `Exchange` in the plan and as a stage boundary.  
+Shuffles are expensive:  
+- data goes to disk and across the network
+- default 200 shuffle partitions can be far too many or too few for your data  
+- skewed keys leave one task running long after the rest have finished  
+The usual fixes are:  
+- broadcast the small side of a join  
+- filter and select columns before the shuffle  
+- tune spark.sql.shuffle.partitions  
+- let Adaptive Query Execution (AQE) coalesce partitions and split skewed ones  
+
+### Tasks  
+1. Write a join plus a groupBy aggregation. Set spark.sql.adaptive.enabled=false and spark.sql.autoBroadcastJoinThreshold=-1. Run it, time it, and save the output of .explain().  
+2. Open the Spark UI at localhost:4040 → SQL/Stages. Note the shuffle read/write sizes and the slowest task's time against the median.  
+3. Fix it: add broadcast() on the zone table, move filters and column selection earlier, and turn AQE back on.  
+4. Rerun the job. The finish line: a second .explain() showing BroadcastHashJoin with one fewer Exchange, and a short before/after note (runtime and shuffle MB) saved in your repo.  
+
