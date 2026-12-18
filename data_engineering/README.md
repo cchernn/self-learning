@@ -451,3 +451,13 @@ The usual fixes are:
 3. Fix it: add broadcast() on the zone table, move filters and column selection earlier, and turn AQE back on.  
 4. Rerun the job. The finish line: a second .explain() showing BroadcastHashJoin with one fewer Exchange, and a short before/after note (runtime and shuffle MB) saved in your repo.  
 
+## Day 48: Batch at scale with Spark  
+`df.write.partitionBy("year","month").parquet(path)` writes one folder per partition value (`year=2024/month=03/`). A query that filters on those columns can skip whole folders (partition pruning). Each Spark task writes its own file into every partition it touches, so too many tasks gives you thousands of tiny files. Call `repartition("year","month")` before the write so each partition ends up with a few large files. Avoid partitioning on high-cardinality columns like IDs or timestamps  
+
+### Tasks  
+1. Read the multi-GB dataset from this week (e.g. NYC taxi trips).  
+2. Clean it: cast types, drop bad rows, and derive year and month from the pickup time.  
+3. Add one aggregation or join, such as daily trips and revenue by zone.  
+4. Run repartition("year","month"), then write Parquet with partitionBy("year","month") and mode("overwrite").  
+5. Read the output back and filter on a single month. In .explain(), confirm that PartitionFilters appears.  
+
