@@ -461,3 +461,12 @@ The usual fixes are:
 4. Run repartition("year","month"), then write Parquet with partitionBy("year","month") and mode("overwrite").  
 5. Read the output back and filter on a single month. In .explain(), confirm that PartitionFilters appears.  
 
+## Day 49: Batch at scale with Spark  
+Each Spark task writes its own file for every partition value it holds, so `partitionBy("date")` can leave with thousands of tiny files that are slow to read. Running `df.repartition("date")` first groups each date's rows together at the cost of one shuffle. Reruns have a trap too: by default, `mode("overwrite")` wipes the whole output folder. Adding `.option("partitionOverwriteMode", "dynamic")` replaces only the partitions you're writing.  
+
+### Tasks  
+1. Finish the job so one command reads the raw data, transforms it and writes partitioned Parquet (30 min).  
+2. Run it twice. Then rerun it for a single date with dynamic overwrite on (10 min).  
+3. Write a short README note: what you built, what broke and what you learned. Include the slow shuffle you fixed, with before/after times (15 min).  
+4. Push to GitHub and tick Week 7 in the plan's checklist (5 min).  
+
