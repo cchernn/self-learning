@@ -470,3 +470,13 @@ Each Spark task writes its own file for every partition value it holds, so `part
 3. Write a short README note: what you built, what broke and what you learned. Include the slow shuffle you fixed, with before/after times (15 min).  
 4. Push to GitHub and tick Week 7 in the plan's checklist (5 min).  
 
+## Day 50: Object Storage  
+Object storage (S3, GCS) keeps whole files as *objects* in a *bucket*, each found by a *key* such as `bronze/trips/ingest_date=2026-12-19/part-0.parquet`. The folders are just key prefixes.  
+
+### Tasks  
+1. Follow DuckDB's SeaweedFS guide to start it in Docker, create a bucket called lake, and add the DuckDB secret.  
+2. Take Parquet data from an earlier week and write it with:  
+`COPY my_table TO 's3://lake/bronze/trips' (FORMAT parquet, PARTITION_BY (your_date_col));`  
+Use a column with few distinct values, such as day or month.  
+3. Read it back with read_parquet('s3://lake/bronze/trips/**/*.parquet', hive_partitioning = true). Filter on one partition and run EXPLAIN ANALYZE.  
+
