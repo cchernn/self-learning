@@ -480,3 +480,14 @@ Object storage (S3, GCS) keeps whole files as *objects* in a *bucket*, each foun
 Use a column with few distinct values, such as day or month.  
 3. Read it back with read_parquet('s3://lake/bronze/trips/**/*.parquet', hive_partitioning = true). Filter on one partition and run EXPLAIN ANALYZE.  
 
+## Day 51: Object Storage  
+Plain parquet files in a lake have no transactions, so a job that fails midway can leave readers with partial data. Delta Lake fixes this with a `_delta_log` folder: each commit is a JSON file listing which data files were added or removed. Files are never edited in place; a delete writes new files and marks the old ones as removed, which is what makes time travel possible. Iceberg reaches the same goal with snapshots and manifest files instead of a JSON log.  
+
+### Tasks  
+1. pip install deltalake pandas pyarrow  
+2. Write it with write_deltalake("lake/trips", df), then write a second batch with mode="append".  
+3. Delete some rows: DeltaTable("lake/trips").delete("fare < 5") (use your own column).  
+4. Open the newest JSON file in lake/trips/_delta_log and find the add and remove entries.  
+5. Load DeltaTable("lake/trips", version=0), then versions 1 and 2, and compare row counts.  
+6. Append a batch with text in a numeric column and read the error.  
+
