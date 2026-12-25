@@ -491,3 +491,15 @@ Plain parquet files in a lake have no transactions, so a job that fails midway c
 5. Load DeltaTable("lake/trips", version=0), then versions 1 and 2, and compare row counts.  
 6. Append a batch with text in a numeric column and read the error.  
 
+## Day 52: Lakes and Lakehouses  
+Table formats. Delta Lake and Apache Iceberg turna  folder of Parquet files into a real table with transactions and history.  
+Plain Parquet files in a bucket have no idea which files belong to the table. If a write fails halfway, readers can see half-written data, and updates mean rewriting whole files by hand. A table format adds a metadata layer on top. For Delta Lake that is the `_delta_log/` folder of JSON commits. It records which files make up each version of the table. That one layer gives you ACID writes, schema enforcement, MERGE/UPDATE/DELETE, and "time travel" to older versions. Iceberg solves the same problem with metadata files and manifests in a tree, which makes it strong for very large tables and for use across many engines.  
+
+### Tasks  
+1. pip install deltalake pandas (this is delta-rs, so no Spark is needed), or use delta-spark with your Week 7 PySpark setup.  
+2. Write a small DataFrame from your Week 2 API data as a Delta table in lake/demo/. That is version 0.  
+3. Append new rows (v1), then overwrite with a filtered set (v2). Try writing a column with the wrong type and watch it get rejected.  
+4. Open each JSON file in _delta_log/ and note which Parquet files each commit adds and removes.  
+5. Time travel: read the table at version 0 and at the latest version, and print both row counts.  
+
+
