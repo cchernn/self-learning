@@ -528,5 +528,17 @@ Silver tables are usually built with `MERGE` (upsert): match on a key, update th
 4. Run the job a second time and check with DESCRIBE HISTORY.  
 ✅ Done when: silver has exactly one row per key, the new column is there, and the second run changed 0 rows.  
 
+## Day 55: Lakes and Lakehouses  
+In medallion lakehouse, each layer has its job  
+- Bronze holds raw files exactly as they arrived  
+- Silver is cleaned, typed and de-duplicated data stored in a table format like Delta or Iceberg  
+- Gold holds small, business-ready aggregates.  
+Delta and Iceberg give plain Parquet files ACID writes, schema enforcement and time travel through a transaction log.  
+
+### Tasks  
+1. Bronze: land the raw files in a bucket (run MinIO in Docker) or in a local lake/bronze/ folder, partitioned by ingest date.  
+2. Silver: with PySpark + Delta (or the deltalake Python package), cast types, drop duplicates on a business key, and write a Delta table using MERGE/upsert.  
+3. Gold: write one aggregate Delta table, such as a daily count or total per category.  
+
 
 
