@@ -540,5 +540,13 @@ Delta and Iceberg give plain Parquet files ACID writes, schema enforcement and t
 2. Silver: with PySpark + Delta (or the deltalake Python package), cast types, drop duplicates on a business key, and write a Delta table using MERGE/upsert.  
 3. Gold: write one aggregate Delta table, such as a daily count or total per category.  
 
+## Day 56: Lakes and Lakehouses  
+
+### Tasks  
+1. Wipe silver and gold, then rebuild both from bronze with one command. Row counts must match your previous run, with no duplicates.  
+2. Use Delta or Iceberg time travel to query an older version of one silver table.  
+3. Write a README section with a small diagram showing bronze, silver and gold and what each layer guarantees. Add what you built, what broke and what you learned.  
+4. Push to your repo and tick Week 8 in the plan's progress checklist.  
+
 
 
