@@ -502,4 +502,18 @@ Plain Parquet files in a bucket have no idea which files belong to the table. If
 4. Open each JSON file in _delta_log/ and note which Parquet files each commit adds and removes.  
 5. Time travel: read the table at version 0 and at the latest version, and print both row counts.  
 
+## Day 53: Lakes and Lakehouses  
+Medallion pattern, which turns raw files into tables in 3 layers, bronze, silver and gold  
+- Bronze holds the raw data exactly as it arrived, plus ingestion metadata such as load time and source file. Because nothing is thrown away, you can always replay it.  
+- Silver is the cleaned version: correct types, duplicates removed, bad rows filtered out, and records joined into proper entities.  
+- Gold holds business-ready aggregates that a dashboard or analyst actually queries.  
+- Each layer only reads from the layer before it. Rebuilding silver or gold should never mean going back to the source system.  
+
+### Tasks  
+Use your Week 7 data, or any CSV/JSON you have, with PySpark + Delta Lake or with deltalake (delta-rs) + DuckDB.
+1. Bronze: read the raw files and add _ingested_at and _source_file columns. Write them to a bronze/ Delta table in append mode.  
+2. Silver: cast the types, drop nulls in key columns and deduplicate on the business key. Write the result to silver/ using MERGE (upsert), not append.  
+3. Gold: build one daily aggregate, for example trips or revenue per day. Write it to gold/ with overwrite.  
+
+
 
