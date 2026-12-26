@@ -515,5 +515,18 @@ Use your Week 7 data, or any CSV/JSON you have, with PySpark + Delta Lake or wit
 2. Silver: cast the types, drop nulls in key columns and deduplicate on the business key. Write the result to silver/ using MERGE (upsert), not append.  
 3. Gold: build one daily aggregate, for example trips or revenue per day. Write it to gold/ with overwrite.  
 
+## Day 54: Lakes and Lakehouses  
+Debug bronze, silver step: make it re-runnable without duplicates and safe against schema drift  
+Silver tables are usually built with `MERGE` (upsert): match on a key, update the rows that exists, insert new ones. Running it twice should change nothing. Two things normally break it:  
+- duplicate keys in source batch. Delta fails with a "multiple source rows matched" error  
+- new column showing up in bronze, which the merge rejects  unless schema evolution is turned on  
+
+### Tasks  
+1. Add a bronze batch that has 2 duplicate keys and 1 new column.  
+2. Run your silver job. Note the error, or count the duplicate rows if it ran.  
+3. Fix it: dedupe the source by key, keeping the latest row (row_number() over the key, ordered by ingest time). Then enable schema evolution and re-run.  
+4. Run the job a second time and check with DESCRIBE HISTORY.  
+✅ Done when: silver has exactly one row per key, the new column is there, and the second run changed 0 rows.  
+
 
 
